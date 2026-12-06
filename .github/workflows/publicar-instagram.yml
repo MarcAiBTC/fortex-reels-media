@@ -1,8 +1,14 @@
 name: Publicar en Instagram
 
+# El cron de GitHub no es puntual (6 dic: solo 2 ejecuciones en 18 h). Por eso un «vigilante» espera despierto hasta la
+# hora exacta del próximo reel (scripts/esperar.mjs), publica y, si quedan reels en la cola, se relanza a sí mismo.
+# Arranca solo al subir cambios a la cola; el cron queda de respaldo por si la cadena se corta.
 on:
+  push:
+    branches: [main]
+    paths: [cola-instagram.json]
   schedule:
-    - cron: '*/15 * * * *' # cada 15 min (GitHub puede retrasarse unos minutos)
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       prueba:
@@ -12,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: publicar-instagram
@@ -20,12 +27,16 @@ concurrency:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Esperar a la hora del próximo reel
+        id: esperar
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.prueba) }}
+        run: node scripts/esperar.mjs
       - name: Publicar los reels que toquen
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -39,5 +50,14 @@ jobs:
             git config user.name "fortex-bot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -am "Instagram: apunta reel publicado"
-            git push
+            git pull -q --rebase && git push
           fi
+      - name: Relevo (si quedan reels por publicar)
+        if: ${{ always() && steps.esperar.outputs.pendientes != '' && steps.esperar.outputs.pendientes != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/publicar-instagram.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"prueba":false}}'
+          echo "Relevo lanzado"
