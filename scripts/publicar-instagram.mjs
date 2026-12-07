@@ -54,15 +54,28 @@ for (const reel of cola) {
     share_to_feed: 'true',
   };
   if (reel.portada_ms != null) params.thumb_offset = String(reel.portada_ms);
-  const { id: contenedor } = await api('POST', `${id}/media`, params);
-  let estado = '';
-  for (let i = 0; i < 60 && estado !== 'FINISHED'; i++) {
-    await espera(10_000);
-    const r = await api('GET', contenedor, { fields: 'status_code,status' });
-    estado = r.status_code;
-    if (estado === 'ERROR' || estado === 'EXPIRED') throw new Error(`Instagram rechazó ${reel.id}: ${r.status}`);
+  // Portada dibujada aparte (desde el 7 dic): si la hay, manda sobre portada_ms
+  if (reel.portada) params.cover_url = BASE_VIDEOS + reel.portada;
+  // Si Instagram no acepta la portada, se publica igual con el fotograma de portada_ms (mejor sin portada que sin reel)
+  async function subir(p) {
+    const { id: contenedor } = await api('POST', `${id}/media`, p);
+    let estado = '';
+    for (let i = 0; i < 60 && estado !== 'FINISHED'; i++) {
+      await espera(10_000);
+      const r = await api('GET', contenedor, { fields: 'status_code,status' });
+      estado = r.status_code;
+      if (estado === 'ERROR' || estado === 'EXPIRED') throw new Error(`Instagram rechazó ${reel.id}: ${r.status}`);
+    }
+    if (estado !== 'FINISHED') throw new Error(`${reel.id}: Instagram tardó demasiado en procesar el vídeo`);
+    return contenedor;
   }
-  if (estado !== 'FINISHED') throw new Error(`${reel.id}: Instagram tardó demasiado en procesar el vídeo`);
+  let contenedor;
+  try { contenedor = await subir(params); }
+  catch (e) {
+    if (!params.cover_url) throw e;
+    console.log(`⚠️ ${reel.id}: falló con la portada (${e.message}); lo subo sin ella`);
+    delete params.cover_url; contenedor = await subir(params);
+  }
   const { id: media } = await api('POST', `${id}/media_publish`, { creation_id: contenedor });
   const { permalink } = await api('GET', media, { fields: 'permalink' });
   console.log(`✅ ${reel.id}: publicado ${permalink}`);
