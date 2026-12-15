@@ -53,6 +53,12 @@ for (const reel of cola) {
     caption: reel.texto,
     share_to_feed: 'true',
   };
+  // Reel de prueba (solo a no seguidores): "prueba": true → Instagram lo comparte solo con todos si va bien;
+  // "prueba": "manual" → lo decide Marc en la app. Necesita 200 seguidores (Instagram lo rechaza antes).
+  if (reel.prueba) {
+    params.trial_params = JSON.stringify({ graduation_strategy: reel.prueba === 'manual' ? 'MANUAL' : 'SS_PERFORMANCE' });
+    delete params.share_to_feed;
+  }
   if (reel.portada_ms != null) params.thumb_offset = String(reel.portada_ms);
   // Portada dibujada aparte (desde el 7 dic): si la hay, manda sobre portada_ms
   if (reel.portada) params.cover_url = BASE_VIDEOS + reel.portada;
@@ -70,7 +76,26 @@ for (const reel of cola) {
     return contenedor;
   }
   let contenedor;
-  try { contenedor = await subir(params); }
+  if (params.trial_params) {
+    try { contenedor = await subir(params); }
+    catch (e0) {
+      // Primero, como con los normales: si falla con la portada, otra vez sin ella (sigue siendo de prueba)
+      if (params.cover_url && !/trial/i.test(e0.message)) {
+        console.log(`⚠️ ${reel.id}: falló con la portada (${e0.message}); lo subo sin ella`);
+        delete params.cover_url;
+        try { contenedor = await subir(params); } catch (e1) { e0 = e1; }
+      }
+      if (!contenedor) {
+      const e = e0;
+      // Por defecto NO se publica normal (podría ser una resubida que no queremos en el perfil).
+      // "si_falla_prueba": "normal" en la cola → entonces sí, como reel normal.
+      if (reel.si_falla_prueba !== 'normal') throw new Error(`${reel.id}: no se pudo como reel de prueba: ${e.message}`);
+      console.log(`⚠️ ${reel.id}: no se pudo como reel de prueba (${e.message}); lo publico normal`);
+      delete params.trial_params; params.share_to_feed = 'true';
+      }
+    }
+  }
+  if (!contenedor) try { contenedor = await subir(params); }
   catch (e) {
     if (!params.cover_url) throw e;
     console.log(`⚠️ ${reel.id}: falló con la portada (${e.message}); lo subo sin ella`);
