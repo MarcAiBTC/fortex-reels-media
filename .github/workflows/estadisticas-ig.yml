@@ -1,0 +1,24 @@
+name: Leer estadísticas de Instagram (solo lectura)
+on:
+  push:
+    branches: [claude/estadisticas-ig]
+permissions:
+  contents: read
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: node scripts/estadisticas-ig.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estadisticas
+          path: estadisticas.enc.json
+          retention-days: 1
