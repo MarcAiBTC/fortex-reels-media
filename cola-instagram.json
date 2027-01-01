@@ -261,5 +261,13 @@
       "fecha": "2027-01-01T12:01:26.141Z"
     },
     "portada": "portadas/llamada.jpg"
+  },
+  {
+    "id": "2027-01-03-flexion",
+    "cuando": "2027-01-03T20:00:00+01:00",
+    "video": "videos/flexion-v1.mp4",
+    "portada_ms": 500,
+    "texto": "Tu colega levanta 59 kilos sin salir de su habitación. Y no tiene ni una pesa 🛏️\n\nLo que levantas en cada flexión si pesas 80 kilos:\n1️⃣ Manos en la cama: 33 kg\n2️⃣ De rodillas: 39 kg\n3️⃣ Flexión normal: 51 kg\n4️⃣ Pies en la cama: 59 kg\n\n¿Te salen 15? Sube al siguiente nivel.\n\n📤 Mándaselo al que dice que sin gimnasio no se puede\n\n¿En qué nivel estás tú? 👇\n\nCuenta aproximada: 41, 49, 64 y 74 % de tu peso, medido con cajones de 61 cm (Wurm, Ebben y cols., 2010; 23 adultos). Cambia con la altura de tu cama.\n\n#flexiones #entrenarencasa #pecho #gimnasio #gym",
+    "portada": "portadas/flexion.jpg"
   }
 ]
